@@ -7,19 +7,6 @@ function normalizeMissionAnswer(value) {
     return value.trim().replace(/\s+/g, "").toUpperCase();
 }
 
-function rotateMissionText(value) {
-    return value.replace(/[A-Za-z]/g, character => {
-        const base = character <= "Z" ? 65 : 97;
-        return String.fromCharCode((character.charCodeAt(0) - base + 13) % 26 + base);
-    });
-}
-
-function encodeMissionHex(value) {
-    return Array.from(new TextEncoder().encode(value), byte =>
-        byte.toString(16).padStart(2, "0")
-    ).join("").toUpperCase();
-}
-
 function getLevelMission(level) {
     if (level === 1) {
         return {
@@ -41,42 +28,26 @@ function getLevelMission(level) {
         };
     }
 
-    const flag = `FLAG{DC-${String(level).padStart(4, "0")}}`;
-    const category = level % 4;
+    const checkCount = level + 1;
+    const targetCaseIndex = (level * 7) % 3;
+    const cases = ["A", "B", "C"].map(label =>
+        `LAB-${String(level).padStart(4, "0")}-${label}`
+    );
+    const checks = Array.from({ length: checkCount }, (_, checkIndex) => {
+        const results = cases.map((caseId, caseIndex) => {
+            const failedCheck = (level + caseIndex) % checkCount;
+            const passed = caseIndex === targetCaseIndex || checkIndex !== failedCheck;
+            return `${caseId}=${passed ? "PASS" : "FAIL"}`;
+        });
+        return `CHECK ${String(checkIndex + 1).padStart(4, "0")}: ${results.join(" | ")}`;
+    });
 
-    if (category === 1) {
-        return {
-            title: `المستوى ${level}: فك التشفير المتدرج`,
-            category: "Base64 + ROT13",
-            description: "فك ترميز Base64 أولاً، ثم استخدم ROT13 للوصول إلى العلم.",
-            payload: btoa(rotateMissionText(flag)),
-            answer: flag
-        };
-    }
-    if (category === 2) {
-        return {
-            title: `المستوى ${level}: قراءة أثر Hex`,
-            category: "تحليل البيانات",
-            description: "حوّل القيم الست عشرية إلى نص ASCII لاستخراج العلم.",
-            payload: encodeMissionHex(flag),
-            answer: flag
-        };
-    }
-    if (category === 3) {
-        return {
-            title: `المستوى ${level}: تحليل سلسلة معكوسة`,
-            category: "هندسة عكسية",
-            description: "اعكس ترتيب الأحرف في السلسلة المعروضة.",
-            payload: Array.from(flag).reverse().join(""),
-            answer: flag
-        };
-    }
     return {
-        title: `المستوى ${level}: فحص بيانات جلسة`,
-        category: "تحليل Base64",
-        description: "فك Base64 ثم استخرج قيمة العلم بعد علامة =.",
-        payload: btoa(`MISSION_FLAG=${flag}`),
-        answer: flag
+        title: `المستوى ${level}: تحليل ${checkCount} إشارات تدقيق`,
+        category: "محاكاة سجلات متدرجة",
+        description: `اختر الحالة التي اجتازت جميع الإشارات. يحتوي هذا المستوى على ${checkCount} إشارات، ويضيف كل مستوى إشارة جديدة. السجلات خيالية ومحلية.`,
+        payload: `DEMO BANK // OFFLINE LAB\nRULE: CASE MUST PASS EVERY CHECK\n${checks.join("\n")}\n\nاكتب رقم الحالة المطابقة.`,
+        answer: cases[targetCaseIndex]
     };
 }
 
@@ -137,7 +108,7 @@ async function loadMission() {
     input.id = "mission-answer";
     input.type = "text";
     input.autocomplete = "off";
-    input.placeholder = "اكتب العلم المستخرج";
+    input.placeholder = "اكتب رقم الحالة أو الإجابة";
     input.setAttribute("aria-label", "إجابة المهمة");
     input.addEventListener("keydown", event => {
         if (event.key === "Enter") submitMissionAnswer();
@@ -158,7 +129,7 @@ async function submitMissionAnswer() {
     const level = Math.max(1, Number(currentUser.level) || 1);
     const mission = getLevelMission(level);
     if (normalizeMissionAnswer(input.value) !== mission.answer) {
-        status.textContent = "الإجابة غير صحيحة. راجع نوع التحويل وحاول مرة أخرى.";
+        status.textContent = "الإجابة غير صحيحة. راجع شروط المهمة وسجلاتها وحاول مرة أخرى.";
         status.classList.add("error");
         return;
     }
