@@ -1,0 +1,213 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function own(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function groupMember(groupId, uid) {
+      return exists(/databases/$(database)/documents/groups/$(groupId)/members/$(uid));
+    }
+
+    function acceptedPair(firstUid, secondUid) {
+      return (existsAfter(/databases/$(database)/documents/users/$(firstUid)/friendRequests/$(secondUid))
+          && getAfter(/databases/$(database)/documents/users/$(firstUid)/friendRequests/$(secondUid)).data.status == 'accepted')
+        || (existsAfter(/databases/$(database)/documents/users/$(secondUid)/friendRequests/$(firstUid))
+          && getAfter(/databases/$(database)/documents/users/$(secondUid)/friendRequests/$(firstUid)).data.status == 'accepted')
+        || exists(/databases/$(database)/documents/users/$(firstUid)/friends/$(secondUid))
+        && exists(/databases/$(database)/documents/users/$(secondUid)/friends/$(firstUid));
+    }
+
+    match /usernames/{usernameId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.codename is string
+        && request.resource.data.normalizedCodename == usernameId
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.codename == request.resource.data.codename
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.normalizedCodename == usernameId;
+      allow update, delete: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if own(uid)
+        && request.resource.data.keys().hasOnly([
+          'codename', 'normalizedCodename', 'country', 'avatar', 'level', 'createdAt'
+        ])
+        && request.resource.data.codename is string
+        && request.resource.data.codename.matches('^[a-z0-9_.-]{3,32}$')
+        && request.resource.data.normalizedCodename == request.resource.data.codename
+        && request.auth.token.email == request.resource.data.codename + '@accounts.darkcitadel.invalid'
+        && request.resource.data.level == 1;
+      allow update: if own(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['country', 'avatar', 'level'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['level'])
+          || resource.data.level is int
+          && request.resource.data.level is int
+          && request.resource.data.level == resource.data.level + 1
+          && request.resource.data.level <= 1000);
+      allow delete: if false;
+
+      match /friendRequests/{fromUid} {
+        allow read: if signedIn() && (request.auth.uid == uid || request.auth.uid == fromUid);
+        allow create: if signedIn()
+          && request.auth.uid == fromUid
+          && request.resource.data.keys().hasOnly([
+            'fromUid', 'toUid', 'fromCodename', 'toCodename', 'status', 'createdAt'
+          ])
+          && request.resource.data.fromUid == fromUid
+          && request.resource.data.toUid == uid
+          && fromUid != uid
+          && request.resource.data.status == 'pending'
+          && request.resource.data.fromCodename is string
+          && request.resource.data.toCodename is string
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && get(/databases/$(database)/documents/users/$(fromUid)).data.codename == request.resource.data.fromCodename
+          && get(/databases/$(database)/documents/users/$(uid)).data.codename == request.resource.data.toCodename
+          && !exists(/databases/$(database)/documents/users/$(uid)/friends/$(fromUid));
+        allow update: if own(uid)
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'accepted'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+        allow delete: if false;
+      }
+
+      match /friends/{otherUid} {
+        allow read: if signedIn() && (request.auth.uid == uid || request.auth.uid == otherUid);
+        allow create: if signedIn()
+          && request.auth.uid in [uid, otherUid]
+          && request.resource.data.uid == otherUid
+          && acceptedPair(uid, otherUid);
+        allow update, delete: if false;
+      }
+
+      match /memberships/{groupId} {
+        allow read: if own(uid);
+        allow create, update: if (own(uid)
+          && request.resource.data.groupId == groupId
+          && existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(uid)))
+          || (signedIn()
+          && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid
+          && request.resource.data.groupId == groupId
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(uid)).data.role == request.resource.data.role);
+        allow delete: if own(uid)
+          || signedIn()
+          && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(uid));
+      }
+
+      match /archives/{archiveId} {
+        allow read, write: if own(uid);
+      }
+    }
+
+    match /groupNames/{nameId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.groupId is string
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.ownerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.name == request.resource.data.name;
+      allow update, delete: if false;
+    }
+
+    match /groups/{groupId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'name', 'normalizedName', 'ownerUid', 'owner', 'avatar', 'createdAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.normalizedName is string
+        && request.resource.data.owner == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.codename;
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && request.resource.data.keys().hasOnly(['uid', 'codename', 'role', 'joinedAt'])
+          && request.resource.data.codename == get(/databases/$(database)/documents/users/$(uid)).data.codename
+          && (
+            request.resource.data.role == 'member'
+              && exists(/databases/$(database)/documents/groups/$(groupId))
+            || request.resource.data.role == 'owner'
+              && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == uid
+          );
+        allow update: if signedIn()
+          && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid
+          && resource.data.role != 'owner'
+          && request.resource.data.role in ['member', 'mod']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']);
+        allow delete: if (signedIn()
+          && request.auth.uid == uid
+          && (resource.data.role != 'owner'
+            || get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == uid))
+          || (signedIn()
+          && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid
+          && resource.data.role != 'owner');
+      }
+
+      match /messages/{messageId} {
+        allow read: if signedIn() && groupMember(groupId, request.auth.uid);
+        allow create: if signedIn()
+          && groupMember(groupId, request.auth.uid)
+          && request.resource.data.keys().hasOnly([
+            'senderUid', 'sender', 'country', 'level', 'ciphertext', 'createdAt'
+          ])
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.sender == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.codename
+          && request.resource.data.country == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.country
+          && request.resource.data.level == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.level
+          && request.resource.data.ciphertext is string
+          && request.resource.data.ciphertext.size() <= 20000
+          && request.resource.data.createdAt is timestamp;
+        allow update, delete: if false;
+      }
+    }
+
+    match /directs/{directId} {
+      allow read: if signedIn()
+        && request.auth.uid in resource.data.participants;
+      allow create: if signedIn()
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.auth.uid in request.resource.data.participants
+        && acceptedPair(request.resource.data.participants[0], request.resource.data.participants[1]);
+      allow update, delete: if false;
+
+      match /messages/{messageId} {
+        function isConversationFriend() {
+          let direct = get(/databases/$(database)/documents/directs/$(directId)).data;
+          let otherUid = direct.participants[0] == request.auth.uid
+            ? direct.participants[1]
+            : direct.participants[0];
+          return request.auth.uid in direct.participants
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(otherUid));
+        }
+
+        allow read: if signedIn() && isConversationFriend();
+        allow create: if signedIn()
+          && isConversationFriend()
+          && request.resource.data.keys().hasOnly([
+            'senderUid', 'sender', 'country', 'level', 'ciphertext', 'createdAt'
+          ])
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.sender == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.codename
+          && request.resource.data.country == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.country
+          && request.resource.data.level == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.level
+          && request.resource.data.ciphertext is string
+          && request.resource.data.ciphertext.size() <= 20000
+          && request.resource.data.createdAt is timestamp;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
