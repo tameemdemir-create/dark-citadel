@@ -499,6 +499,7 @@
     background: #030609;
     direction: ltr;
     font-family: Consolas, monospace;
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
