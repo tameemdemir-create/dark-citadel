@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DARK_CITADEL // ELITE CYBER NETWORK</title>
+    <link rel="stylesheet" href="auth.css">
+    <link rel="stylesheet" href="dashboard.css">
+    <script>
+        if (window.location.protocol !== "file:") {
+            document.write('<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"><\/script>');
+            document.write('<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"><\/script>');
+            document.write('<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"><\/script>');
+        }
+    </script>
+</head>
+<body>
+    <div id="auth-wrapper" class="glass-panel">
+        <header class="brand-header">
+            <div class="brand-mark" aria-hidden="true">DC</div>
+            <div>
+                <p class="brand-kicker">PRIVATE NETWORK</p>
+                <h1>DARK_CITADEL</h1>
+                <p class="brand-description">مساحة آمنة لمحادثاتك ومجموعاتك</p>
+            </div>
+        </header>
+        <div class="tabs">
+            <button id="tab-login" class="active" type="button" onclick="switchAuthTab('login')">تسجيل الدخول</button>
+            <button id="tab-register" type="button" onclick="switchAuthTab('register')">إنشاء حساب جديد</button>
+        </div>
+        <p id="auth-notice" role="status" aria-live="polite"></p>
+        <div id="login-form">
+            <h2>[ بوابة الدخول المشفرة ]</h2>
+            <input type="text" id="login-user" placeholder="الاسم المستعار (Codename)" autocomplete="username" aria-label="الاسم المستعار">
+            <div class="pass-box">
+                <input type="password" id="login-pass" placeholder="كلمة السر" autocomplete="current-password" aria-label="كلمة السر">
+                <button class="eye-btn" type="button" onclick="toggleEye('login-pass', this)" aria-label="إظهار كلمة السر">إظهار</button>
+            </div>
+            <button class="neon-btn" type="button" onclick="loginUser()">دخول آمن</button>
+        </div>
+        <div id="register-form" style="display:none;">
+            <h2>[ تجنيد عميل جديد ]</h2>
+            <input type="text" id="reg-user" placeholder="اسم مستعار (غير حقيقي)" autocomplete="username" aria-label="اسم مستعار" maxlength="32">
+            <div class="pass-box">
+                <input type="password" id="reg-pass1" placeholder="كلمة السر" autocomplete="new-password" aria-label="كلمة السر">
+                <button class="eye-btn" type="button" onclick="toggleEye('reg-pass1', this)" aria-label="إظهار كلمة السر">إظهار</button>
+            </div>
+            <div class="pass-box">
+                <input type="password" id="reg-pass2" placeholder="تأكيد كلمة السر" autocomplete="new-password" aria-label="تأكيد كلمة السر">
+                <button class="eye-btn" type="button" onclick="toggleEye('reg-pass2', this)" aria-label="إظهار كلمة السر">إظهار</button>
+            </div>
+            <div class="row-inputs">
+                <select id="reg-country">
+                    <option value="🇶🇦">🇶🇦 قطر</option>
+                    <option value="🇯🇴">🇯🇴 الأردن</option>
+                    <option value="🇸🇦">🇸🇦 السعودية</option>
+                    <option value="🇪🇬">🇪🇬 مصر</option>
+                    <option value="🇦🇪">🇦🇪 الإمارات</option>
+                    <option value="🇵🇸">🇵🇸 فلسطين</option>
+                    <option value="🇮🇶">🇮🇶 العراق</option>
+                    <option value="🇲🇦">🇲🇦 المغرب</option>
+                    <option value="🏴‍☠️">🏴‍☠️ مجهول</option>
+                </select>
+                <label class="file-upload">
+                    📷 صورة الحساب <input type="file" id="reg-avatar" accept="image/*" onchange="encodeImage(this, 'user')">
+                </label>
+            </div>
+            <button id="submit-reg-btn" class="neon-btn" onclick="registerUser()">إتمام إنشاء الحساب</button>
+        </div>
+        <div id="registration-gate" class="registration-mission" style="display:none;">
+            <span class="cat-badge">مهمة فتح الحساب</span>
+            <h2>افتح بوابة التسجيل</h2>
+            <p>حوّل النص من Hex إلى ASCII واكتب الناتج:</p>
+            <pre class="hint-box">4441524B5F4349544144454C</pre>
+            <input id="registration-answer" type="text" autocomplete="off" placeholder="إجابتك" aria-label="إجابة مهمة فتح الحساب">
+            <button class="neon-btn" type="button" onclick="solveRegistrationMission()">تحقق وافتح التسجيل</button>
+            <p id="registration-mission-status" role="status" aria-live="polite"></p>
+        </div>
+    </div>
+
+    <div id="dashboard" class="main-layout" style="display:none;">
+        <aside class="sidebar">
+            <header class="sidebar-brand">
+                <div class="brand-mark" aria-hidden="true">DC</div>
+                <div>
+                    <strong>DARK_CITADEL</strong>
+                    <span>PRIVATE NETWORK</span>
+                </div>
+            </header>
+            <div class="profile-card">
+                <img id="my-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><rect width='60' height='60' fill='%2300ff88'/></svg>" alt="Avatar">
+                <div>
+                    <h4 id="my-name">User</h4>
+                    <span id="my-role" class="role-badge" style="display:none;">مدير الموقع</span>
+                    <span id="my-country">🌐</span> | <span class="lvl-badge">LVL <strong id="my-level">1</strong>/1000</span>
+                </div>
+            </div>
+            <button class="small-btn" onclick="logoutUser()">تسجيل الخروج</button>
+            <div class="nav-tabs">
+                <button onclick="showSection('chat-section')">💬 المحادثات</button>
+                <button onclick="showSection('missions-section')">🎯 المهام</button>
+                <button onclick="showSection('leaderboard-section')">🏆 المتصدرين</button>
+            </div>
+            <p id="chat-status" role="status" aria-live="polite">الاتصال بقاعدة البيانات...</p>
+            <div class="box-section">
+                <h5>البحث عن أشخاص أو مجموعات</h5>
+                <select id="directory-search-type" aria-label="نوع البحث">
+                    <option value="people">أشخاص</option>
+                    <option value="groups">مجموعات</option>
+                </select>
+                <input type="search" id="directory-search-query" placeholder="اكتب حرفين أو أكثر..." maxlength="40"
+                       onkeydown="if(event.key==='Enter') searchDirectory()">
+                <button class="small-btn" onclick="searchDirectory()">بحث</button>
+                <p id="directory-search-status" role="status" aria-live="polite"></p>
+                <ul id="directory-search-results"></ul>
+            </div>
+            <div class="box-section">
+                <h5>طلبات الصداقة الواردة</h5>
+                <ul id="friend-requests-list" class="conversation-list"></ul>
+            </div>
+            <div class="box-section">
+                <h5>محادثاتي ومجموعاتي</h5>
+                <ul id="conversation-list" class="conversation-list"></ul>
+                <button id="toggle-archive-button" class="small-btn" onclick="toggleArchivedConversations()">المحفوظة</button>
+                <ul id="archived-list" class="conversation-list" style="display:none;"></ul>
+            </div>
+            <div class="box-section">
+                <h5>محادثة خاصة مع صديق</h5>
+                <input type="text" id="dm-target" placeholder="اسم العميل المستعار..." maxlength="32">
+                <button class="small-btn" onclick="openDM()">فتح قناة خاصة</button>
+            </div>
+            <div class="box-section">
+                <h5>المجموعات السرية</h5>
+                <input type="text" id="grp-name" placeholder="اسم المجموعة..." maxlength="50">
+                <label class="file-upload">
+                    🖼️ صورة المجموعة <input type="file" id="grp-avatar" accept="image/*" onchange="encodeImage(this, 'group')">
+                </label>
+                <div class="btn-row">
+                    <button class="small-btn" onclick="createGroup()">إنشاء</button>
+                    <button class="small-btn" onclick="joinGroup()">انضمام</button>
+                </div>
+            </div>
+        </aside>
+        <main class="content-area">
+            <div id="chat-section" class="panel-view">
+                <div class="chat-header">
+                    <div class="chat-title-info">
+                        <img id="active-chat-img" src="" style="display:none;">
+                        <h3 id="active-channel-title">اختر محادثة أو مجموعة للبدء</h3>
+                    </div>
+                    <div id="group-admin-tools" style="display:none;">
+                        <input type="text" id="admin-target-user" placeholder="اسم العضو...">
+                        <button id="promote-group-button" onclick="manageGroup('promote')">⭐ ترقية</button>
+                        <button id="kick-group-button" class="danger-btn" onclick="manageGroup('kick')">🚫 طرد</button>
+                    </div>
+                    <button id="archive-channel-button" class="danger-btn" style="display:none;" onclick="archiveActiveChannel()" title="مغادرة المجموعة أو المحادثة مع حفظها">⤴ مغادرة وحفظ</button>
+                </div>
+                <div id="chat-messages">
+                    <div class="empty-chat-state">
+                        <div class="empty-chat-icon" aria-hidden="true">✦</div>
+                        <h4>أهلاً بك في DARK_CITADEL</h4>
+                        <p>اختر محادثة من القائمة، أو ابحث عن أصدقاء وأنشئ مجموعة جديدة.</p>
+                    </div>
+                </div>
+                <div class="chat-footer">
+                    <input type="password" id="e2ee-pass" placeholder="مفتاح التشفير" style="width: 150px;">
+                    <input type="text" id="chat-input" placeholder="اكتب رسالتك المشفرة..." onkeypress="if(event.key==='Enter') sendMessage()">
+                    <button class="neon-btn" style="width: auto; margin:0; padding: 0 20px;" onclick="sendMessage()">إرسال</button>
+                </div>
+            </div>
+            <div id="leaderboard-section" class="panel-view" style="display:none;">
+                <h2>🏆 نخبة عملاء الأمن السيبراني (أعلى 20 مستوى)</h2>
+                <div id="leaderboard-list" class="lb-container"></div>
+            </div>
+            <div id="missions-section" class="panel-view" style="display:none;">
+                <h2>🎯 مهام التقدم</h2>
+                <p class="missions-intro">أكمل مهمة المستوى الحالي لفتح المهمة التالية. المهام تدريبية وتعتمد على التحليل وحل الألغاز.</p>
+                <p id="mission-status" role="status" aria-live="polite"></p>
+                <div id="mission-card" class="ctf-card"></div>
+            </div>
+        </main>
+        <aside id="roster-sidebar" class="roster-panel" style="display:none;">
+            <h4>👥 أعضاء المجموعة</h4>
+            <ul id="online-members-list"></ul>
+        </aside>
+    </div>
+
+    <script src="firebase_config.js"></script>
+    <script src="crypto_utils.js"></script>
+    <script src="local_backend.js"></script>
+    <script src="firebase_backend.js"></script>
+    <script src="missions.js"></script>
+    <script src="auth_sandbox.js"></script>
+    <script src="ctf_leaderboard.js"></script>
+    <script src="chat_groups.js"></script>
+</body>
+</html>
