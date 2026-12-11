@@ -21,6 +21,26 @@ function encodeMissionHex(value) {
 }
 
 function getLevelMission(level) {
+    if (level === 1) {
+        return {
+            title: "المستوى 1: تدقيق مصرف تجريبي",
+            category: "محاكاة أمنية دفاعية",
+            description: "في هذا السجل الخيالي، حدّد رقم العملية التي يجب تعليقها للمراجعة: عملية معلّمة كغير طبيعية ولم تكتمل مراجعتها.",
+            payload: "DEMO BANK // OFFLINE LAB\nCASE LAB-21 | owner=verified | transfer=flagged | review=pending\nCASE LAB-22 | owner=unverified | transfer=normal | review=approved\nCASE LAB-23 | owner=verified | transfer=normal | review=approved\n\nاكتب رقم الحالة التي تحتاج مراجعة.",
+            answer: "LAB-21"
+        };
+    }
+
+    if (level === 2) {
+        return {
+            title: "المستوى 2: ربط سجلات التدقيق",
+            category: "تحليل متعدد الخطوات",
+            description: "اربط السجلات حسب رقم الحالة. ابحث عن الحالة التي اجتمع فيها تحقق المالك، وموافقة المراجع، وتحويل معلّم للمراجعة. البيانات كلها وهمية.",
+            payload: "DEMO BANK // OFFLINE LAB\nIDENTITY: A4=VERIFIED, B7=VERIFIED, C9=UNVERIFIED, D2=VERIFIED\nREVIEW:   C9=APPROVED, B7=APPROVED, A4=APPROVED, D2=PENDING\nTRANSFER: D2=FLAGGED, A4=NORMAL, C9=FLAGGED, B7=FLAGGED\n\nاكتب رقم الحالة المطابقة للشروط الثلاثة.",
+            answer: "B7"
+        };
+    }
+
     const flag = `FLAG{DC-${String(level).padStart(4, "0")}}`;
     const category = level % 4;
 
@@ -63,8 +83,8 @@ function getLevelMission(level) {
 function solveRegistrationMission() {
     const answer = document.getElementById("registration-answer");
     const status = document.getElementById("registration-mission-status");
-    if (normalizeMissionAnswer(answer.value) !== "DARK_CITADEL") {
-        status.textContent = "الإجابة غير صحيحة. حوّل Hex إلى نص ثم أعد المحاولة.";
+    if (normalizeMissionAnswer(answer.value) !== "LAB-ACCESS") {
+        status.textContent = "الإجابة غير صحيحة. اختر الطلب الذي اجتاز التحقق من المالك وموافقة المراجع.";
         status.classList.add("error");
         return;
     }

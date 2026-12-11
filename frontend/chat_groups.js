@@ -242,7 +242,7 @@ function closeActiveChannel() {
     document.getElementById("active-channel-title").textContent = "اختر محادثة أو مجموعة للبدء";
     document.getElementById("archive-channel-button").style.display = "none";
     renderChatPlaceholder(
-        "أهلاً بك في DARK_CITADEL",
+        "أهلاً بك في Cybersicrte",
         "اختر محادثة من القائمة، أو ابحث عن أصدقاء وأنشئ مجموعة جديدة."
     );
     document.getElementById("roster-sidebar").style.display = "none";

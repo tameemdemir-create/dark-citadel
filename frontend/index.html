@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DARK_CITADEL // ELITE CYBER NETWORK</title>
+    <title>Cybersicrte | Cyber Security Lab</title>
     <link rel="stylesheet" href="auth.css">
     <link rel="stylesheet" href="dashboard.css">
     <script>
@@ -17,10 +17,10 @@
 <body>
     <div id="auth-wrapper" class="glass-panel">
         <header class="brand-header">
-            <div class="brand-mark" aria-hidden="true">DC</div>
+            <div class="brand-mark" aria-hidden="true">CS</div>
             <div>
-                <p class="brand-kicker">PRIVATE NETWORK</p>
-                <h1>DARK_CITADEL</h1>
+                <p class="brand-kicker">SAFE CYBER LAB</p>
+                <h1>Cybersicrte</h1>
                 <p class="brand-description">مساحة آمنة لمحادثاتك ومجموعاتك</p>
             </div>
         </header>
@@ -68,10 +68,13 @@
             <button id="submit-reg-btn" class="neon-btn" onclick="registerUser()">إتمام إنشاء الحساب</button>
         </div>
         <div id="registration-gate" class="registration-mission" style="display:none;">
-            <span class="cat-badge">مهمة فتح الحساب</span>
-            <h2>افتح بوابة التسجيل</h2>
-            <p>حوّل النص من Hex إلى ASCII واكتب الناتج:</p>
-            <pre class="hint-box">4441524B5F4349544144454C</pre>
+            <span class="cat-badge">اختبار تأهيلي · بنك وهمي</span>
+            <h2>محاكاة أمنية لحساب مصرفي تجريبي</h2>
+            <p>مختبر خيالي غير متصل بأي بنك أو حساب حقيقي. راجع السجلات واكتب رمز الطلب الوحيد الذي اجتاز التحقق من المالك وموافقة المراجع.</p>
+            <pre class="hint-box">DEMO BANK // OFFLINE LAB
+REQ-17 | owner check: PASS | reviewer approval: PASS | case: LAB-ACCESS
+REQ-18 | owner check: FAIL | reviewer approval: PASS | case: LAB-REVIEW
+REQ-19 | owner check: PASS | reviewer approval: MISSING | case: LAB-HOLD</pre>
             <input id="registration-answer" type="text" autocomplete="off" placeholder="إجابتك" aria-label="إجابة مهمة فتح الحساب">
             <button class="neon-btn" type="button" onclick="solveRegistrationMission()">تحقق وافتح التسجيل</button>
             <p id="registration-mission-status" role="status" aria-live="polite"></p>
@@ -81,10 +84,10 @@
     <div id="dashboard" class="main-layout" style="display:none;">
         <aside class="sidebar">
             <header class="sidebar-brand">
-                <div class="brand-mark" aria-hidden="true">DC</div>
+                <div class="brand-mark" aria-hidden="true">CS</div>
                 <div>
-                    <strong>DARK_CITADEL</strong>
-                    <span>PRIVATE NETWORK</span>
+                <strong>Cybersicrte</strong>
+                <span>SAFE CYBER LAB</span>
                 </div>
             </header>
             <div class="profile-card">
@@ -158,7 +161,7 @@
                 <div id="chat-messages">
                     <div class="empty-chat-state">
                         <div class="empty-chat-icon" aria-hidden="true">✦</div>
-                        <h4>أهلاً بك في DARK_CITADEL</h4>
+                        <h4>أهلاً بك في Cybersicrte</h4>
                         <p>اختر محادثة من القائمة، أو ابحث عن أصدقاء وأنشئ مجموعة جديدة.</p>
                     </div>
                 </div>
@@ -174,7 +177,7 @@
             </div>
             <div id="missions-section" class="panel-view" style="display:none;">
                 <h2>🎯 مهام التقدم</h2>
-                <p class="missions-intro">أكمل مهمة المستوى الحالي لفتح المهمة التالية. المهام تدريبية وتعتمد على التحليل وحل الألغاز.</p>
+                <p class="missions-intro">أكمل مهمة المستوى الحالي لفتح المهمة التالية. تحديات البنك خيالية ومحلية وتركز على تحليل السجلات، ولا تتصل بأنظمة أو حسابات حقيقية.</p>
                 <p id="mission-status" role="status" aria-live="polite"></p>
                 <div id="mission-card" class="ctf-card"></div>
             </div>
